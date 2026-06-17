@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Y'Eat</title>
+
+<script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyBjGQf4F2w-aEsH7LQu8NFicyHqNLvlt50&libraries=places"></script>
+
+<style>
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: linear-gradient(135deg, #1f1c2c, #928dab);
+  color: white;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+}
+
+.app {
+  width: 360px;
+  background: rgba(255,255,255,0.08);
+  border-radius: 20px;
+  padding: 20px;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 10px 40px rgba(0,0,0,0.4);
+  text-align: center;
+}
+
+h1 { font-size: 22px; }
+
+input {
+  width: 80%;
+  padding: 10px;
+  border-radius: 10px;
+  border: none;
+  margin: 10px 0;
+  text-align: center;
+}
+
+button {
+  padding: 12px;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  font-weight: bold;
+  background: linear-gradient(45deg, #ff6a00, #ee0979);
+  color: white;
+  width: 90%;
+  margin-top: 10px;
+}
+
+#wheelContainer {
+  margin: 20px auto;
+  width: 280px;
+  height: 280px;
+  position: relative;
+}
+
+#wheel {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  transition: transform 4s cubic-bezier(0.17,0.67,0.12,0.99);
+}
+
+.pointer {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-left: 12px solid transparent;
+  border-right: 12px solid transparent;
+  border-bottom: 20px solid yellow;
+}
+
+#result {
+  margin-top: 10px;
+  font-weight: bold;
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+  <h1>🍽️ Y'Eat</h1>
+
+  <input id="zip" placeholder="Enter ZIP (or use location)" />
+  <button onclick="findAndSpin()">Find & Spin 🎡</button>
+
+  <div id="wheelContainer">
+    <div class="pointer"></div>
+    <canvas id="wheel" width="280" height="280"></canvas>
+  </div>
+
+  <div id="result"></div>
+</div>
+
+<script>
+let restaurants = [];
+let rotation = 0;
+
+function findAndSpin() {
+  const zip = document.getElementById("zip").value;
+
+  if (zip) {
+    const geocoder = new google.maps.Geocoder();
+
+    geocoder.geocode({ address: zip }, (results, status) => {
+      if (status !== "OK") return alert("ZIP not found");
+
+      const location = results[0].geometry.location;
+      fetchRestaurants(location.lat(), location.lng());
+    });
+
+  } else {
+    navigator.geolocation.getCurrentPosition(pos => {
+      fetchRestaurants(pos.coords.latitude, pos.coords.longitude);
+    });
+  }
+}
+
+function fetchRestaurants(lat, lng) {
+  const service = new google.maps.places.PlacesService(document.createElement("div"));
+
+  service.nearbySearch({
+    location: new google.maps.LatLng(lat, lng),
+    radius: 3000,
+    type: "restaurant"
+  }, (results, status) => {
+    if (status !== "OK") return alert("No restaurants found");
+
+    restaurants = results.map(r => r.name);
+
+    drawWheel();
+    spinWheel();
+  });
+}
+
+function drawWheel() {
+  const canvas = document.getElementById("wheel");
+  const ctx = canvas.getContext("2d");
+
+  const n = restaurants.length;
+  const arc = (2 * Math.PI) / n;
+
+  const colors = ["#ff4d4d","#4dd2ff","#4dff88","#ffd24d","#b84dff","#ff4da6"];
+
+  ctx.clearRect(0,0,280,280);
+
+  for (let i = 0; i < n; i++) {
+    ctx.beginPath();
+    ctx.fillStyle = colors[i % colors.length];
+
+    ctx.moveTo(140,140);
+    ctx.arc(140,140,140,i*arc,(i+1)*arc);
+    ctx.fill();
+
+    ctx.save();
+    ctx.translate(140,140);
+    ctx.rotate(i*arc + arc/2);
+    ctx.fillStyle = "#000";
+    ctx.font = "12px Arial";
+    ctx.fillText(restaurants[i].slice(0,15), 50, 5);
+    ctx.restore();
+  }
+}
+
+function spinWheel() {
+  const canvas = document.getElementById("wheel");
+  const result = document.getElementById("result");
+
+  const index = Math.floor(Math.random() * restaurants.length);
+  const angle = 360 / restaurants.length;
+
+  rotation += 360 * 5 + (360 - index * angle);
+  canvas.style.transform = `rotate(${rotation}deg)`;
+
+  result.innerText = "Spinning... 🎡";
+
+  setTimeout(() => {
+    result.innerText = "🍴 You should eat at: " + restaurants[index];
+  }, 4200);
+}
+</script>
+
+</body>
+</html>
